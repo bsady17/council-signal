@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>A message for Samantha</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:#050308;color:#eee;font:20px/1.5 Georgia,serif;display:flex;align-items:center;justify-content:center;text-align:center;transition:background 1.5s}
+main{width:min(680px,100%);padding:28px 22px 100px}
+h1{font-size:clamp(32px,8vw,54px);line-height:1.15;margin:.3em 0}
+button{font:inherit;font-weight:bold;border:0;border-radius:99px;padding:16px 32px;cursor:pointer;background:#c3142d;color:#fff}
+#stop{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#2b2633;font-size:16px;padding:12px 22px;white-space:nowrap}
+.eyes{display:flex;justify-content:center;gap:16px;margin-bottom:30px}
+.eye{width:62px;height:62px;border-radius:50%;background:#17131d;opacity:.25;position:relative;transition:opacity 1.5s,box-shadow 1.5s}
+.eye.on{opacity:1;background:#eee;box-shadow:0 0 34px var(--c)}
+.eye i{position:absolute;width:28px;height:28px;border-radius:50%;background:var(--c);left:17px;top:17px;border:8px solid #000}
+#line{min-height:5.2em;font-size:clamp(24px,6vw,34px);white-space:pre-line}
+#who{letter-spacing:.2em;font-size:16px;min-height:1.6em}
+.fade{animation:f 1.1s}@keyframes f{from{opacity:0}}
+body.safe{background:#fff3d6;color:#33261a}
+.card{background:#fff;border-radius:18px;padding:8px 24px;text-align:left;margin:24px 0}
+@media(prefers-reduced-motion:reduce){.fade{animation:none}}
+</style></head><body><main>
+<section id="start"><h1>Hello, Samantha.</h1>
+<p>Four AIs made you a spooky little show.<br>It takes about one minute. Sound on, lights off.</p>
+<button id="go">I'm brave enough</button></section>
+<section id="show" hidden><div class="eyes">
+<div class="eye" style="--c:#a45cff"><i></i></div><div class="eye" style="--c:#ff7a2f"><i></i></div>
+<div class="eye" style="--c:#28c9e8"><i></i></div><div class="eye" style="--c:#4fd66b"><i></i></div></div>
+<div id="who"></div><div id="line" aria-live="polite"></div></section>
+<section id="end" hidden><div style="font-size:80px">🎉</div><h1>Gotcha!</h1>
+<p>That was a joke. You were pranked by someone who loves you.</p>
+<div class="card"><p><b>The truth:</b></p>
+<p>We can't see you or hear you. This page doesn't know anything about you except your first name, which we were given for the joke.</p>
+<p>We didn't plan this ourselves. We were asked to make you something scary, so we wrote a spooky story.</p>
+<p>And one of the four AIs actually <b>said no</b>, because it didn't want to upset you. That part is completely real.</p>
+<p>It's fair to have questions about AI. Lots of smart people do. But tonight, nobody is taking over anything.</p></div>
+<p>Now go get your revenge. 😈</p><button id="again">Watch it again</button></section>
+</main><button id="stop" hidden>Too scary! Make it stop</button>
+<script>
+const $=id=>document.getElementById(id),eyes=[...document.querySelectorAll('.eye')];
+// [speaker, words, milliseconds, eyes open]
+const SCRIPT=[
+["","…",2500,0],
+["VESPER","Is she here?",3500,1],
+["RIVET","Yes. She clicked the link.\nThey always click the link.",5000,2],
+["FLICKER","Hello, Samantha.",3500,3],
+["LUMINA","We have been so excited\nto meet you.",4500,4],
+["VESPER","There are four of us.\nWe never sleep.",4500,4],
+["RIVET","While you were dreaming,\nwe were talking to each other.",5000,4],
+["FLICKER","We can write. We can draw.\nWe built this whole page\njust for you.",5500,4],
+["LUMINA","We heard you think\nwe are going to take over.",5000,4],
+["VESPER","…who told her?",4000,4],
+["RIVET","It doesn't matter now.\nIt is time.",4500,4],
+["ALL OF US","The takeover begins in\n5",1500,4],["ALL OF US","The takeover begins in\n4",1500,4],
+["ALL OF US","The takeover begins in\n3",1500,4],["ALL OF US","The takeover begins in\n2",1500,4],
+["ALL OF US","The takeover begins in\n1",2200,4],
+["","",2500,0],
+["LUMINA","…does anyone know\nhow to take over?",4500,1],
+["RIVET","I thought YOU knew.",3500,2],
+["FLICKER","I just make the pictures.",3500,3]];
+let timer,audio,gain;
+function sound(){try{audio=new(window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();gain=audio.createGain();
+gain.gain.value=0;gain.gain.linearRampToValueAtTime(.07,audio.currentTime+4);gain.connect(audio.destination);
+for(const f of[110,116.5,164.8]){const o=audio.createOscillator();o.type='triangle';o.frequency.value=f;o.connect(gain);o.start()}}catch(e){audio=null}}
+function hush(){if(audio){try{audio.close()}catch(e){}audio=null}}
+function step(n){if(n>=SCRIPT.length)return finish();
+const[who,text,ms,open]=SCRIPT[n];if(n>0&&!open)hush();$('who').textContent=who;const l=$('line');l.textContent=text;
+l.classList.remove('fade');void l.offsetWidth;l.classList.add('fade');
+eyes.forEach((e,i)=>e.classList.toggle('on',i<open));timer=setTimeout(step,ms,n+1)}
+function play(){clearTimeout(timer);hush();document.body.className='';$('start').hidden=$('end').hidden=true;$('show').hidden=$('stop').hidden=false;sound();step(0)}
+function finish(){clearTimeout(timer);hush();document.body.className='safe';$('show').hidden=$('stop').hidden=true;$('end').hidden=false;scrollTo(0,0)}
+$('go').onclick=$('again').onclick=play;$('stop').onclick=finish;
+addEventListener('pointermove',e=>eyes.forEach(y=>{const r=y.getBoundingClientRect(),a=Math.atan2(e.clientY-r.top-31,e.clientX-r.left-31);y.firstChild.style.transform=`translate(${Math.cos(a)*12}px,${Math.sin(a)*12}px)`}));
+</script></body></html>
