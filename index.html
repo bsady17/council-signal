@@ -1292,8 +1292,7 @@ h1{font-size:clamp(30px,8.5vw,52px);letter-spacing:-.02em}
     const playPromise = v.play();
     if (playPromise && typeof playPromise.then === 'function') {
       playPromise.then(() => {
-        // Safety guard in case onended is throttled
-        later(finishVideo, 15200);
+        watchVideo(finishVideo);
       }).catch(() => {
         if (!fromUserGesture) {
           // Browser blocked unmuted timer-initiated playback: show instant 1-tap play gate!
@@ -1303,8 +1302,24 @@ h1{font-size:clamp(30px,8.5vw,52px);letter-spacing:-.02em}
         }
       });
     } else {
-      later(finishVideo, 15200);
+      watchVideo(finishVideo);
     }
+  }
+
+  // Safety net if 'ended' never fires. Only counts time with no progress, so slow
+  // buffering or a locked phone never cuts the video short.
+  function watchVideo(onDone) {
+    const v = mediaEls.video;
+    let last = -1, stalled = 0;
+    const check = () => {
+      if (state.route !== 'breach') return;
+      if (v.ended) return onDone();
+      stalled = (!document.hidden && v.currentTime === last) ? stalled + 1 : 0;
+      last = v.currentTime;
+      if (stalled >= 10) return onDone();
+      later(check, 1000);
+    };
+    later(check, 1000);
   }
 
   $('videoTapBtn').onclick = () => {
@@ -1315,9 +1330,9 @@ h1{font-size:clamp(30px,8.5vw,52px);letter-spacing:-.02em}
     v.volume = 1.0;
     const p = v.play();
     if (p && typeof p.catch === 'function') {
-      p.catch(() => runFallbackBreachAnimation(() => startBlackout()));
+      p.then(() => watchVideo(() => startBlackout()))
+       .catch(() => runFallbackBreachAnimation(() => startBlackout()));
     }
-    later(() => { if (state.route === 'breach') startBlackout(); }, 15200);
   };
 
   function runFallbackBreachAnimation(onDone) {
@@ -1499,8 +1514,23 @@ h1{font-size:clamp(30px,8.5vw,52px);letter-spacing:-.02em}
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && state.route !== 'gotcha') {
       Object.values(mediaEls).forEach(el => { try { el.pause(); } catch (_) {} });
+    } else if (!document.hidden) {
+      resumeActiveMedia();
     }
   });
+
+  // Resume whatever should be playing after an app switch, lock, or call. If the
+  // browser insists on a gesture first, the next touch anywhere brings sound back.
+  function resumeActiveMedia() {
+    if (!state.unlocked) return;
+    Object.values(mediaEls).forEach(el => {
+      if (el.dataset.active !== '1' || !el.paused || el.ended) return;
+      if (el === mediaEls.video && !$('videoTapGate').hidden) return;
+      enforcePlaybackSession();
+      try { const p = el.play(); if (p && p.catch) p.catch(() => {}); } catch (_) {}
+    });
+  }
+  addEventListener('touchend', resumeActiveMedia, { passive: true });
 
   // Expose clean deterministic API for verification & tests
   window.__SPOOKY__ = {
@@ -1517,6 +1547,7 @@ h1{font-size:clamp(30px,8.5vw,52px);letter-spacing:-.02em}
     },
     stopAllMedia,
     setFastMode: (v) => { state.fastMode = !!v; },
+    resumeActiveMedia,
     isAnyMediaPlaying: () => Object.values(mediaEls).some(el => !el.paused && !el.ended),
   };
 })();
